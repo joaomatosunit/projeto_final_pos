@@ -11,13 +11,19 @@
 \usepackage{graphicx,url}
 \usepackage[utf8]{inputenc}
 \usepackage[brazil]{babel}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{float}
 
 % --- Adicionado esta linha abaixo para remover o número 1 antes do endreço
 \def\instnum{} 
      
 \sloppy
 
-\title{Predição do Desempenho Acadêmico no ENADE: \\ Um Estudo Comparativo entre Árvores de Decisão, Naive Bayes e KNN}
+\title{Classificação do Desempenho Acadêmico no ENADE: \\ 
+Um Estudo Comparativo entre algoritmos \\
+de aprendizagem de máquina}
 
 \author{Ana Paula dos Reis Barreto, João Antonio Silveira Matos}
 
@@ -31,111 +37,251 @@
 \maketitle
 
 \begin{abstract}
-This paper presents a comparative study using machine learning techniques to predict and classify the academic performance of undergraduate students in Brazil, utilizing historical data from the National Exam of Student Performance (ENADE) spanning from 2008 to 2018. To handle the massive dataset (over 3.7 million records) and high class imbalance, the continuous final score was categorized into three performance ranges (unsatisfactory, adequate, and high). A robust preprocessing pipeline was applied, consisting of One-Hot Encoding for categorical variables, scaling by StandardScaler, and majority class downsampling. Three classification algorithms were evaluated: Decision Tree, Naive Bayes, and K-Nearest Neighbors (KNN). The results demonstrated that while simple models face generalization limits due to the high dimensionality of course and institutional variables, the KNN model achieved the best overall relative performance in identifying intermediate score categories (Macro F1-Score of 0.3976). The study concludes that socioeconomic factors and the field of study are the main driving vectors of student academic achievement.
-
+This study evaluates the extent to which sociodemographic and academic program attributes can predict students' performance ranges on the National Student Performance Exam (ENADE) and critically assesses the predictive power achieved by different classifiers. Using the five most recent encoded editions of the ENADE microdata dataset, with the overall score discretized into three classes and training-set class balancing, five algorithms were compared: Decision Tree, K-Nearest Neighbors (KNN), Naive Bayes, Random Forest, and Multilayer Perceptron (MLP). Random Forest achieved the best overall performance (macro F1-score of 0.4010), followed by KNN (macro F1 of 0.3976) and MLP (0.3791), whereas Decision Tree reached the highest accuracy (0.5939) but yielded a macro F1 of 0.3214 by failing to identify any students in the Adequate class. A preliminary analysis shows that the predictive performance is not positive for practical deployment, as it remains close to a uniform random classifier (0.333). These findings indicate a negative predictive outcome due to the limited explanatory signal of the available attributes, while offering a relevant methodological contribution by exposing the boundaries of open ENADE data and the misleading nature of accuracy alone.
 \end{abstract}
      
 \begin{resumo} 
-Este trabalho apresenta um estudo comparativo utilizando técnicas de aprendizado de máquina para prever e classificar o desempenho acadêmico de estudantes de graduação no Brasil, utilizando dados históricos do Exame Nacional de Desempenho de Estudantes (ENADE) entre os anos de 2008 e 2018. Para lidar com o volume massivo de dados (mais de 3,7 milhões de registros) e o forte desbalanceamento de classes, a nota contínua foi categorizada em três faixas de rendimento (insatisfatório, adequado e elevado), sendo aplicado um pré-processamento robusto composto por codificação de variáveis categóricas via One-Hot Encoding, padronização (StandardScaler) e subamostragem (downsampling). Foram avaliados três algoritmos de classificação: Árvore de Decisão, Naive Bayes e K-Nearest Neighbors (KNN). Os resultados demonstraram que, embora modelos simples apresentem limitações de generalização decorrentes da alta dimensionalidade das variáveis de curso e instituição, o KNN obteve o melhor desempenho relativo na identificação de faixas intermediárias de notas (F1-Score Macro de 0,3976). O estudo aponta que fatores socioeconômicos e o tipo de curso são os principais vetores de influência no rendimento avaliado.
+Este trabalho avalia em que medida atributos sociodemográficos e do curso permitem prever a faixa de desempenho de estudantes no Exame Nacional de Desempenho dos Estudantes (ENADE) e analisa criticamente o poder preditivo alcançado por diferentes classificadores. A partir das cinco edições mais recentes codificadas da base de microdados do ENADE, com a nota geral discretizada em três classes e tratamento de desbalanceamento no treino, foram comparados cinco algoritmos: Decision Tree, K-Nearest Neighbors (KNN), Naive Bayes, Random Forest e Multilayer Perceptron (MLP). A Random Forest obteve o melhor desempenho global (F1-score macro de 0,4010), seguida pelo KNN (F1 macro de 0,3976) e pelo MLP (0,3791), enquanto a Decision Tree alcançou a maior acurácia (0,5939), mas obteve F1 macro de 0,3214 por não identificar nenhum estudante da classe Adequado. Uma análise prévia indica que o desempenho preditivo não é positivo para aplicação prática, pois aproxima-se de um classificador aleatório uniforme (0,333). Conclui-se que o resultado é preditivamente negativo pela limitação informacional dos atributos disponíveis, mas metodologicamente relevante por evidenciar os limites desses dados e o caráter enganoso da acurácia isolada.
 \end{resumo}
 
 
 \section{Introdução}
 
-A avaliação sistemática do Ensino Superior no Brasil, especialmente por meio do Exame Nacional de Desempenho de Estudantes (ENADE), constitui um importante instrumento para a formulação de políticas públicas e o monitoramento da qualidade da formação acadêmica. Entretanto, o grande volume de dados gerados pelo exame, que entre 2008 e 2018 reuniu informações de mais de 3,7 milhões de estudantes, apresenta desafios para a identificação de padrões associados ao desempenho discente. Nesse contexto, a Mineração de Dados Educacionais (Educational Data Mining – EDM) e o Aprendizado de Máquina (Machine Learning) oferecem recursos para a análise de grandes conjuntos de dados e o desenvolvimento de modelos preditivos. Contudo, fatores como o desbalanceamento das classes e a alta dimensionalidade das variáveis representam desafios para a construção desses modelos. Diante disso, este estudo tem como objetivo desenvolver e comparar modelos de classificação baseados nos algoritmos Árvore de Decisão, Naive Bayes e K-Nearest Neighbors (KNN), visando categorizar o desempenho dos estudantes em três níveis: insatisfatório, adequado e elevado. A avaliação dos modelos é realizada por meio da métrica F1-Score, que a média harmônica entre precisão e o recall, permitindo comparar sua capacidade de classificação e identificar abordagens mais adequadas à análise do desempenho acadêmico no contexto do ENADE.
+O Exame Nacional de Desempenho dos Estudantes (ENADE), instituído no âmbito do Sistema Nacional de Avaliação da Educação Superior (SINAES) pela Lei nº 10.861/2004, constitui um dos principais instrumentos diagnósticos da Educação Superior no Brasil, avaliando o rendimento de estudantes ingressantes e concluintes em relação às diretrizes curriculares e competências esperadas de cada curso \cite{ENADE}. Os microdados públicos disponibilizados pelo Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (INEP) reúnem milhões de registros longitudinais que permitem investigar relações entre fatores sociodemográficos, características institucionais e desempenho acadêmico em larga escala\cite{FEITOSA_BRAGA}.
 
-\section{Metodologia} \label{sec:Mmtodologia}
+Nesse contexto, técnicas de Mineração de Dados Educacionais (Educational Data Mining – EDM) e Aprendizagem de Máquina são amplamente empregadas para identificar padrões complexos em bases volumosas \cite{FEITOSA_BRAGA, FACELI}. Em problemas de classificação supervisionada, modelos aprendem mapeamentos entre atributos de entrada e categorias discretas de saída a partir de dados históricos rotulados \cite{FACELI}. Na prática educacional, tais modelos podem apoiar sistemas de alerta precoce para retenção e nivelamento discente, orientar diagnósticos de coordenações de curso e subsidiar políticas públicas baseadas em evidências.
 
-Nesta seção, descreve-se a abordagem metodológica adotada para a modelagem preditiva das notas do ENADE. O fluxo de trabalho engloba desde a aquisição e pré-processamento dos dados até o balanceamento das classes, engenharia de atributos e a configuração experimental dos algoritmos de classificação.
+Contudo, a modelagem preditiva sobre dados do ENADE enfrenta dois desafios centrais. O primeiro é o desbalanceamento severo entre as faixas de desempenho, que favorece a predição da classe majoritária quando o modelo otimiza métricas globais, originando o paradoxo da acurácia, cenário em que a acurácia global aparenta ser satisfatória, mas o reconhecimento das classes minoritárias é deficiente \cite{LEEVY}. O segundo é a suficiência informacional dos atributos disponíveis, uma vez que variáveis sociodemográficas e estruturais do curso, sem registros longitudinais de trajetória individual (como histórico escolar, engajamento ou carga de estudo), podem oferecer sinal preditivo restrito.
 
-\subsection{Base de Dados e Filtragem Temporal}
+Este estudo busca responder à seguinte questão de pesquisa: \textit{em que medida atributos sociodemográficos e de caracterização do curso nos microdados do ENADE permitem classificar faixas de desempenho discente, e como diferentes famílias de algoritmos de aprendizagem de máquina se comportam diante do desbalanceamento de classes?}
 
-O conjunto de dados inicial provém do repositório histórico do ENADE (2008 a 2018), disponibilizada na plataforma Kaggle~\cite{junior_enade_kaggle}, totalizando 3.712.412 registros e 20 atributos originais. Visando criar um cenário experimental mais próximo da realidade contemporânea do exame, o conjunto total de dados foi segmentado de forma temporal utilizando o atributo `\texttt{NU\_ANO}'. Filtrados para os últimos 5 anos do histórico (valores de codificação de ano $\ge 6$, representando de 2014 a 2018), resultando em 1.951.891 registros.
+Para responder a essa questão, o trabalho tem como objetivo geral avaliar comparativamente cinco algoritmos de aprendizagem de máquina (Decision Tree, KNN, Naive Bayes, Random Forest e MLP) na classificação tripartida da nota geral do ENADE. Especificamente, busca-se: (i) preparar e discretizar o recorte recente da base ENADE 2008–2018 evitando vazamento de dados; (ii) aplicar subamostragem aleatória exclusivamente ao conjunto de treino, preservando a distribuição real no teste; e (iii) comparar o desempenho global e por classe para diagnosticar limites algorítmicos e informacionais. A contribuição reside em contrastar cinco arquiteturas distintas sob um protocolo unificado que prioriza o F1 macro e analisa o compromisso entre precisão e \textit{recall} nas classes minoritárias.
 
-A eliminação de dados ausentes (missing values) nas colunas de interesse reduziu o volume total de treino para uma amostra limpa final de 1.558.332 registros antes do balanceamento.
+\section{Referencial teórico} \label{sec:RefTeorico}
 
-\subsection{Engenharia e Definição da Variável Alvo}
+\subsection{ENADE e desempenho acadêmico}
 
-A variável contínua de Nota Geral do estudante (`\texttt{NU\_GER}'), originalmente em escala de 0 a 100, foi discretizada em três classes distintas que representam o desempenho acadêmico final:
+ O ENADE integra o SINAES e avalia o desempenho dos estudantes em dois componentes: Formação Geral e Componente Específico, cuja combinação resulta na nota geral (\texttt{NT\_GER}), em escala de 0 a 100 \cite{ENADE}. Os microdados incluem informações como idade, sexo, ano de conclusão do ensino médio, categoria administrativa da instituição, organização acadêmica, região do curso e variáveis do questionário do estudante. A literatura aplica aprendizagem de máquina a esses dados para estudar desigualdades, desempenho e evasão, com predominância de técnicas supervisionadas como Random Forest, Support Vector Machines (SVM) e redes neurais \cite{FEITOSA_BRAGA}.
 
-1. Desempenho Insatisfatório: Notas de 0 a 49 pontos;
+\subsection{Classificação supervisionada}
 
-2. Desempenho Adequado: Notas de 50 a 69 pontos;
+Na aprendizagem supervisionada, um modelo é ajustado a exemplos rotulados para mapear atributos de entrada em classes de saída e prever a categoria de novas amostras \cite{FACELI}. Quando a variável de interesse é contínua, como a nota do ENADE, é comum discretizá-la em faixas, transformando o problema de regressão em classificação. Atributos categóricos precisam ser convertidos em representação numérica, por exemplo por codificação \textit{one-hot}, que cria uma coluna binária por categoria. Algoritmos baseados em distância, como o KNN, também dependem da padronização das escalas dos atributos para evitar distorções geométricas \cite{FACELI}.
 
-3. Desempenho Elevado: Notas de 70 a 100 pontos.
+\subsection{Desbalanceamento de classes}
 
-Para evitar o vazamento de dados (data leakage), as variáveis de notas parciais (Componente Específico `\texttt{NU\_CE}' e Formação Geral `\texttt{NU\_FG}'), além de coordenadas geográficas redundantes (`\texttt{LONG}', `\texttt{LAT}', `\texttt{ALT}'), foram permanentemente removidas do conjunto de preditores.
+O desbalanceamento ocorre quando há disparidade expressiva entre o número de amostras das classes. Como a maioria dos classificadores minimiza o erro global, eles tendem a favorecer a classe majoritária, que oferece o caminho mais simples para reduzir o erro \cite{LEEVY}. Disso decorre o paradoxo da acurácia: o modelo exibe acurácia elevada e, ainda assim, falha em identificar a classe minoritária de interesse. Entre as estratégias de tratamento, a subamostragem aleatória (\textit{random undersampling}) reduz as classes majoritárias até igualar a minoritária no conjunto de treinamento, ao custo de descartar instâncias potencialmente informativas \cite{LEEVY}.
 
-\subsection{Codificação de Categóricos e Padronização}
+\subsection{Algoritmos de classificação}
 
-Para tornar as características demográficas, socioeconômicas e institucionais legíveis pelos algoritmos de aprendizado de máquina, aplicou-se o seguinte fluxo de transformação:
+\textbf{Decision Tree.} Constrói uma estrutura hierárquica de testes sobre atributos, do nó raiz às folhas, que representam a classe prevista. A cada divisão, seleciona-se o atributo que melhor separa as classes segundo uma medida de impureza, como o índice Gini ou a entropia. Cada caminho raiz-folha corresponde a uma regra lógica, conferindo alta interpretabilidade, embora árvores profundas tendam ao sobreajuste, razão pela qual a profundidade máxima costuma ser restrita \cite{FACELI}.
 
-1. Seleção de Preditores: Foram priorizados 11 atributos explicativos: `\texttt{NU\_IDADE}', `\texttt{TP\_SEXO}', `\texttt{REGIAO\_CURSO}', `\texttt{CATEGAD}' (categoria administrativa), `\texttt{GRUPO}' (área do curso), `\texttt{ORGANIZACAO}' (organização acadêmica), `\texttt{QE\_I13}' (escolaridade do pai), `\texttt{QE\_I14}' (escolaridade da mãe), `\texttt{UF}', `\texttt{ANO\_FIM\_EM}' (ano de término do ensino médio) e `\texttt{ANO\_IN\_GRAD}' (ano de ingresso na faculdade).
+\textbf{K-Nearest Neighbors (KNN).} Algoritmo baseado em instâncias que armazena os dados de treino e, na predição, atribui à nova amostra a classe majoritária entre seus $k$ vizinhos mais próximos, com similaridade medida por distância, em geral a euclidiana. É sensível à escala dos atributos e à maldição da dimensionalidade, além de apresentar custo computacional elevado na inferência em bases grandes \cite{FACELI}.
 
-2. One-Hot Encoding: As variáveis categóricas foram mapeadas em representações binárias esparsas (dummies), resultando em uma expansão de dimensionalidade para 119 colunas explicativas.
+\textbf{Naive Bayes.} Classificador probabilístico fundamentado no Teorema de Bayes sob a hipótese ingênua de independência condicional entre atributos dada a classe (Equação~\ref{eq:naive_bayes}). A classe prevista é a de maior probabilidade \textit{a posteriori}. A variante Gaussiana assume que cada atributo contínuo segue distribuição normal em cada classe \cite{FACELI}.
 
-3. Padronização Espacial: Como o KNN calcula distâncias para a classificação, as variáveis foram normalizadas pela remoção da média e escala para variância unitária utilizando a transformação Z-Score ($StandardScaler$).
+\begin{equation}
+\label{eq:naive_bayes}
+P(y_i \mid \mathbf{x}) \propto P(y_i) \prod_{j=1}^{d} P(x_j \mid y_i)
+\end{equation}
 
-\subsection{Tratamento do Desbalanceamento (Subamostragem)}
+\textbf{Random Forest.} Método de \textit{ensemble} que combina múltiplas árvores de decisão, cada uma induzida sobre uma amostra com reposição (\textit{bagging}) e com sorteio aleatório de atributos a cada divisão. A predição final resulta da agregação dos votos das árvores, reduzindo a variância e o risco de sobreajuste em comparação a uma árvore isolada \cite{FACELI}.
 
-O conjunto de treinamento original apresentava um desbalanceamento de classes extremo:
+\textbf{Multilayer Perceptron (MLP).} Rede neural artificial do tipo \textit{feedforward}, organizada em camadas de entrada, ocultas e de saída. Cada neurônio realiza uma combinação ponderada dos sinais recebidos, seguida da aplicação de uma função de ativação não linear. Durante o treinamento, os pesos das conexões são ajustados por algoritmos baseados na retropropagação do erro, permitindo representar fronteiras de decisão não lineares \cite{braga2007, silva2010}. Neste estudo, empregou-se uma arquitetura com duas camadas ocultas, ativação ReLU e otimizador Adam.
 
-Desempenho Insatisfatório: 1.004.996 amostras
+\subsection{Métricas de avaliação}
 
-Desempenho Adequado: 480.194 amostras
+A matriz de confusão cruza classes reais e preditas e serve de base para as demais métricas de classificação \cite{RAINIO}. Para cada classe, a precisão indica a fração das predições atribuídas àquela classe que realmente pertencem a ela; o \textit{recall} (revocação) mede a fração dos exemplos reais da classe que foram recuperados; e o F1-score corresponde à média harmônica entre ambas (Equação~\ref{eq:f1_score}).
 
-Desempenho Elevado (Minoritária): 73.142 amostras
+\begin{equation}
+\label{eq:f1_score}
+F1 = 2 \cdot \frac{\text{precisão} \cdot \text{recall}}{\text{precisão} + \text{recall}}
+\end{equation}
 
-\subsection{Algoritmos de Aprendizado de Máquina Avaliados}
+Em problemas multiclasse, o F1 macro é a média simples dos F1 de cada classe e dá o mesmo peso a todas, inclusive às minoritárias. O F1 ponderado pesa cada classe pelo seu suporte e, por isso, reflete sobretudo a classe majoritária. Em bases desbalanceadas, o F1 macro é o indicador mais adequado para comparar a capacidade de reconhecer todas as classes, e a acurácia, isoladamente, pode enganar.
 
-Três classificadores com características matemáticas distintas foram aplicados e comparados sobre o conjunto de teste de hold-out (20\% do dataset original):
+\section{Trabalhos relacionados}\label{sec:TrabalhosRelacionados}
 
-1. Árvore de Decisão Simples (`DecisionTreeClassifier'): Modelo não paramétrico parametrizado com critério de impureza de Gini e profundidade máxima limitada em 3 níveis (`\texttt{max\_depth=3}') para fins de interpretabilidade geométrica inicial.
+O uso de aprendizagem de máquina sobre microdados do ENADE já foi explorado por diversos autores, com resultados em geral modestos. Uma revisão sistemática de estudos de 2020 a 2025 sobre dados do INEP aponta predomínio de Random Forest, SVM e redes neurais \cite{FEITOSA_BRAGA}. A Tabela~\ref{tab:trabalhos_relacionados} sintetiza os trabalhos relacionados consultados.
 
-2. Naive Bayes Gaussiano (`GaussianNB'): Algoritmo probabilístico baseado no Teorema de Bayes com suposição de independência condicional forte entre as variáveis explicativas.
+\begin{table}[H]
+    \centering
+    \caption{Resumo dos trabalhos relacionados.}
+    \label{tab:trabalhos_relacionados}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{l X X X}
+        \toprule
+        \textbf{Trabalho} & \textbf{Dados} & \textbf{Algoritmos} & \textbf{Destaque} \\
+        \midrule
+        Capelari (2022)\nocite{CAPELARI} & ENADE, discentes de computação, fatores socioeconômicos & Árvore de Decisão, KNN, SVM, Floresta Aleatória, Regressão Logística & A forma de dividir o desempenho em classes influencia os resultados; a melhor combinação usou SVM \\
+        \addlinespace
+        Rodrigues (2021)\nocite{RODRIGUES} & ENADE e Censo da Educação Superior, IES públicas & Árvore de Decisão, Floresta Aleatória, XGBoost, MLP & 16 modelos de classificação para prever o tempo de permanência até a conclusão \\
+        \addlinespace
+        Souza, Miranda e Lana (2024)\nocite{SOUZA} & Microdados do ENADE & Vários classificadores, com divisão simples treino/teste & Melhores resultados com Random Forest e KNN, ainda com F1-score próximo de 52\% \\
+        \addlinespace
+        Feitosa e Braga (2025)\nocite{FEITOSA_BRAGA} & Revisão sobre dados do INEP (ENADE e ENEM), 2020 a 2025 & Random Forest, SVM, redes neurais, entre outros & Predomínio de técnicas supervisionadas; temas: desigualdades, desempenho e evasão \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
-3. Vizinhos Mais Próximos (`KNeighborsClassifier'): Modelo baseado em instâncias instanciado com $k=3$ (modelo inicial) e $k=5$ (modelo otimizado), computando distâncias euclidianas no espaço padronizado com execução paralela de threads (`\texttt{n\_jobs=-1}').
+Este estudo se diferencia, até onde os trabalhos consultados permitem afirmar, por tratar o desbalanceamento das três faixas apenas no treino, manter o teste com a distribuição real e reportar F1, precisão e recall por classe.
 
-As métricas de desempenho avaliadas para cada cenário foram a Acurácia, a Precisão, o Recall e, fundamentalmente, o F1-Score Macro para lidar de forma justa com as três faixas de rendimento.
+\section{Metodologia} \label{sec:Metodologia}
 
-\subsection{Reprodutibilidade e Compartilhamento de Código}
+A pesquisa possui natureza experimental e abordagem quantitativa. O fluxo metodológico abrange desde a aquisição e limpeza dos dados até a avaliação comparativa dos classificadores em conjunto de teste independente.
 
-Visando garantir a transparência, a reprodutibilidade do projeto todos os artefatos, códigos-fonte dos modelos (Árvores de Decisão, Naive Bayes e KNN), rotinas de engenharia de atributos e arquivos de pré-processamento desenvolvidos neste projeto foram disponibilizados publicamente.
+\subsection{Ambiente de desenvolvimento}
 
-O ecossistema completo do estudo está estruturado e hospedado em um repositório dedicado na plataforma GitHub~\cite{barreto_matos_github_2026}. O repositório contém as instruções necessárias para a preparação do ambiente, dependências utilizadas e os scripts parametrizados para replicação integral do fluxo metodológico apresentado.
+Os experimentos foram executados em ambiente Jupyter Notebook no Google Colab, utilizando Python 3.13 e as bibliotecas \texttt{pandas} (manipulação de dados), \texttt{scikit-learn} (pré-processamento, modelagem e métricas), \texttt{matplotlib} e \texttt{seaborn} (visualização) e \texttt{rpy2} (leitura do arquivo no formato \texttt{.rds}). Os códigos e artefatos estão disponibilizados em repositório público no GitHub \cite{barreto_matos_github_2026}.
+
+\subsection{Base de dados}
+
+Utilizou-se o conjunto público ``ENADE 2008--2018'', obtido na plataforma Kaggle \cite{junior_enade_kaggle} em arquivo \texttt{.rds} (42,1 MB compactado). A base completa reúne 3.712.412 registros e 20 colunas, compreendendo seis atributos textuais/categóricos (município, categoria administrativa, grupo, organização acadêmica, região e curso) e quatorze numéricos. A coluna \texttt{NU\_ANO} codifica as edições do exame de 1 a 10, correspondentes à série histórica de 2008 a 2018. Na base completa, a idade média dos estudantes é de 27,9 anos (mediana 25; desvio padrão 8,1) e a nota geral média (\texttt{NT\_GER}) é de 42,52 pontos (desvio padrão 15,14), observando-se média superior no componente de Formação Geral (48,41) em relação ao Componente Específico (40,55).
+
+\subsection{Variável-alvo}
+
+A nota geral (NT\_GER) foi discretizada em três classes, com os cortes 0 a 49, 50 a 69 e 70 a 100. A distribuição resultante na base completa mostra forte desbalanceamento (Tabela 2).
+
+\begin{table}[H]
+    \centering
+    \caption{distribuição das classes na base completa (3.712.412 registros).}
+    \label{tab:distribuicao_classes}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{l X X X}
+        \toprule
+        \textbf{Classe} & \textbf{Faixa nota} & \textbf{Registros} & \textbf{\% da base } \\
+        \midrule
+        Desempenho insatisfatório & 0 a 49 & 2.478.523 & 66,8\% \\
+        \addlinespace
+        Desempenho adequado & 50 a 69 & 1.069.059 & 28,8\% \\
+        \addlinespace
+        Desempenho elevado & 70 a 100 & 164.830 & 4,4\% \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Seleção e preparação dos dados}
+
+O pré-processamento seguiu uma sequência estrita para prevenir vazamento de informação (\textit{data leakage}):
+
+\begin{itemize}
+    \item \textbf{Seleção temporal:} A base foi particionada pela coluna \texttt{NU\_ANO}, separando os cinco primeiros códigos (1 a 5, com 1.760.521 registros) dos cinco últimos (6 a 10, com 1.951.891 registros). Os experimentos utilizaram a segunda metade, por representar o período mais recente.
+    \item \textbf{Remoção de colunas e valores ausentes:} Descartaram-se \texttt{NT\_FG} e \texttt{NT\_CE}, por comporem diretamente a nota geral (evitando vazamento da variável-alvo), bem como as coordenadas geográficas \texttt{LONG}, \texttt{LAT} e \texttt{ALT}. Em seguida, removeram-se registros com valores nulos, restando 1.947.916 instâncias válidas.
+    \item \textbf{Atributos preditores:} Mantiveram-se 11 variáveis explicativas: \texttt{NU\_IDADE}, \texttt{TP\_SEXO}, \texttt{REGIAO\_CURSO}, \texttt{CATEGAD}, \texttt{GRUPO}, \texttt{ORGANIZACAO}, \texttt{QE\_I13}, \texttt{QE\_I14}, \texttt{UF}, \texttt{ANO\_FIM\_EM} e \texttt{ANO\_IN\_GRAD}, sendo \texttt{QE\_I13} e \texttt{QE\_I14} itens do questionário socioeconômico do estudante.
+    \item \textbf{Codificação e particionamento:} Aplicou-se \textit{one-hot encoding} (\texttt{drop\_first=True}) às variáveis categóricas, resultando em 119 atributos. Posteriormente, os dados foram divididos aleatoriamente em 80\% para treino (1.558.332 registros) e 20\% para teste (389.584 registros).
+    \item \textbf{Balanceamento e padronização:} Exclusivamente no conjunto de treino, realizou-se subamostragem aleatória sem reposição até igualar as classes majoritárias à minoritária (73.142 registros por classe), totalizando 219.426 registros. Sobre esse conjunto balanceado ajustou-se o \texttt{StandardScaler}, aplicando-se a mesma transformação ao conjunto de teste.
+\end{itemize}
+
+O conjunto de teste permaneceu intacto quanto à proporção original das classes, contendo 251.404 registros na classe \textit{Insatisfatório} (64,53\%), 119.987 em \textit{Adequado} (30,80\%) e 18.193 em \textit{Elevado} (4,67\%), garantindo que as métricas reflitam o comportamento dos modelos sob a distribuição empírica real.
 
 
-% \section{Resultados}
+\subsection{Algoritmos e configurações}
 
-% \section{Considerações Finais}
+Foram avaliados cinco algoritmos de famílias distintas, cujos hiperparâmetros estão sumarizados na Tabela~\ref{tab:configuracao_modelos}.
 
-% (Figure~\ref{fig:exampleFig1}), otherwise justified and indented by 0.8cm on
-% both margins, as shown in Figure~\ref{fig:exampleFig2}. The caption font must
-% be Helvetica, 10 point, boldface, with 6 points of space before and after each
-% caption.
+\begin{table}[H]
+    \centering
+    \caption{configuração dos modelos}
+    \label{tab:configuracao_modelos}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{l X X X}
+        \toprule
+        \textbf{Algoritmo} & \textbf{Configuração} \\
+        \midrule
+        Decision Tree & critério Gini, profundidade máxima 3, random\_state 42 \\
+        \addlinespace
+        KNN & k = 3, distância euclidiana (padrão) \\
+        \addlinespace
+        Naive Bayes & GaussianNB,configuração padrão \\
+        \addlinespace
+        Random Forest & 100 árvores, profundidade máxima 15, class\_weight balanced\_subsample, random\_state 42  \\
+        \addlinespace
+        MLP & Camadas ocultas (100, 50), ativação ReLU, solver Adam, alpha = 0,001, learning\_rate adaptive, max\_iter = 150, early\_stopping=True, n\_iter\_no\_change = 15, random\_state 42 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=.5\textwidth]{fig1.jpg}
-% \caption{A typical figure}
-% \label{fig:exampleFig1}
-% \end{figure}
+\subsection{Estratégia de avaliação}
 
-% \begin{figure}[ht]
-% \centering
-% \includegraphics[width=.3\textwidth]{fig2.jpg}
-% \caption{This figure is an example of a figure caption taking more than one
-%   line and justified considering margins mentioned in Section~\ref{sec:figs}.}
-% \label{fig:exampleFig2}
-% \end{figure}
+Os modelos foram avaliados em validação \textit{hold-out} única no conjunto de teste. Calcularam-se acurácia global, matriz de confusão e, por classe, precisão, \textit{recall} e F1-score, além das médias F1 macro e F1 ponderado. Em função do desbalanceamento do conjunto de teste, o F1 macro foi adotado como métrica primária de comparação por atribuir peso idêntico às três classes.
 
-% \begin{table}[ht]
-% \centering
-% \caption{Variables to be considered on the evaluation of interaction
-%   techniques}
-% \label{tab:exTable1}
-% \includegraphics[width=.7\textwidth]{table.jpg}
-% \end{table}
+\section{Resultados} \label{sec:Resultados}
+
+Os cinco modelos superam um classificador trivial em F1 macro, embora nenhum ultrapasse 0,41, e todos permanecem abaixo da acurácia de 64,53\% obtida pela predição constante da classe majoritária. As subseções seguintes detalham esses resultados.
+
+\subsection{Análise exploratória}
+
+A matriz de correlação (Figura~\ref{fig:matriz_correlacao}) evidencia por que a nota geral é difícil de prever a partir dos atributos disponíveis. As correlações lineares de \texttt{NT\_GER} com os preditores são fracas: 0,17 com \texttt{ANO\_IN\_GRAD}, 0,06 com \texttt{QE\_I13}, 0,03 com \texttt{QE\_I14} e \texttt{ANO\_FIM\_EM}, $-0,05$ com \texttt{NU\_IDADE} e praticamente nulas com \texttt{TP\_SEXO} e \texttt{UF}. Em contraste, \texttt{NT\_CE} (0,96) e \texttt{NT\_FG} (0,66) correlacionam-se fortemente com \texttt{NT\_GER} por integrarem seu cálculo, corroborando sua exclusão para prevenir vazamento. Observam-se ainda colinearidades entre preditores, como \texttt{NU\_IDADE} e \texttt{ANO\_FIM\_EM} ($-0,66$) e \texttt{QE\_I13} e \texttt{QE\_I14} (0,69). Como tais coeficientes capturam apenas associações lineares simples, a modelagem não linear torna-se necessária para verificar eventuais relações de ordem superior.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{template-latex/matriz_correlacao.png}
+\caption{matriz de correlação das variáveis numéricas da base ENADE 2008–2018.}
+\label{fig:matriz_correlacao}
+\end{figure}
+
+\subsection{Desempenho geral}
+
+A Figura~\ref{fig:desempenho_geral} compara acurácia, F1 macro e F1 ponderado no conjunto de teste (389.584 registros). A Random Forest obteve o maior F1 macro (0,4010) e o maior F1 ponderado (0,5611), seguida de perto pelo KNN em F1 macro (0,3976). A Decision Tree registrou a maior acurácia (0,5939), porém o menor F1 macro (0,3214), uma vez que sua acurácia decorre da concentração de acertos na classe majoritária, sem identificar nenhuma instância da classe \textit{Adequado}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{template-latex/acuracia_F1_macro_F1_ponderado.png}
+\caption{Acurácia, F1 macro e F1 ponderado por modelo · saídas do notebook, teste com 389.584 registros.}
+\label{fig:desempenho_geral}
+\end{figure}
+
+Para referência, um classificador trivial que previsse sempre \textit{Insatisfatório} atingiria acurácia de 64,53\% (251.404 de 389.584 registros) e F1 macro de aproximadamente 0,26. Assim, todos os modelos avaliados superam o baseline trivial em F1 macro, métrica relevante para reconhecer as três faixas, ao passo que a redução de acurácia reflete o deslocamento das fronteiras de decisão induzido pelo balanceamento do treino.
+
+\subsection{Desempenho por classe}
+
+A Figura~\ref{fig:f1_por_classe} apresenta o F1-score desagregado por classe. A faixa \textit{Insatisfatório} concentra os melhores resultados em todos os modelos (F1 entre 0,6140 e 0,7751), enquanto a classe \textit{Elevado} permanece entre 0,1642 e 0,2091, sem variação expressiva entre algoritmos. A classe \textit{Adequado} é a que mais discrimina os classificadores, variando de 0,0000 na Decision Tree a 0,3864 no KNN.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{template-latex/F1_score_por_classe.png}
+\caption{F1-score por classe e por modelo · saídas do notebook, teste com 389.584 registros.}
+\label{fig:f1_por_classe}
+\end{figure}
+
+A Tabela~\ref{tab:precisao_recall_modelos} detalha precisão ($P$) e \textit{recall} ($R$) por classe.
+
+\begin{table}[H]
+    \centering
+    \caption{Precisão ($P$) e \textit{recall} ($R$) por classe no conjunto de teste.}
+    \label{tab:precisao_recall_modelos}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{l X X X}
+        \toprule
+        \textbf{Modelo} & \textbf{Adequado (P/R)} & \textbf{Elevado (P/R)} & \textbf{Insatisfatório (P/R)} \\
+        \midrule
+        Decision Tree & 0,00 / 0,00 & 0,12 / 0,43 & 0,69 / 0,89 \\
+        \addlinespace
+        KNN & 0,35 / 0,44 & 0,12 / 0,45 & 0,76 / 0,51 \\
+        \addlinespace
+        Naive Bayes & 0,40 / 0,05 & 0,10 / 0,58 & 0,72 / 0,75 \\
+        \addlinespace
+        Random Forest & 0,37 / 0,21 & 0,13 / 0,57 & 0,74 / 0,71 \\
+        \addlinespace
+        MLP & 0,35 / 0,30 & 0,11 / 0,73 & 0,81 / 0,52 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Na classe \textit{Elevado}, observa-se \textit{recall} entre 0,43 e 0,73 acompanhado de baixa precisão (0,10 a 0,13). O MLP atingiu o maior \textit{recall} nessa faixa (0,73), mas com precisão de 0,11, indicando elevada taxa de falsos positivos. Esse comportamento decorre diretamente do balanceamento do conjunto de treino: os modelos aprendem sob classes equiprováveis, embora no teste a classe \textit{Elevado} corresponda a apenas 4,67\% dos registros (18.193). Na classe \textit{Adequado}, o MLP apresentou equilíbrio moderado entre precisão (0,35) e \textit{recall} (0,30), alcançando F1-scores por classe de 0,3189 (\textit{Adequado}), 0,1856 (\textit{Elevado}) e 0,6329 (\textit{Insatisfatório}), embora seu F1 macro global (0,3791) tenha permanecido abaixo dos obtidos por Random Forest e KNN.
+
+\subsection{Discussão}
+
+Os resultados obtidos convergem com achados reportados na literatura. Souza, Miranda e Lana (2024)\nocite{SOUZA} também observaram melhor desempenho com Random Forest e KNN sobre microdados do ENADE, com F1-score próximo de 52\%, patamar ainda considerado modesto. No presente estudo, o F1 ponderado atingiu 0,5611 para a Random Forest e 0,5242 para o KNN. Como os trabalhos diferem quanto à definição da variável-alvo, cortes de discretização e critérios de agregação, tais comparações possuem caráter indicativo.
+
+
+\section{Considerações Finais}
+
+Este trabalho investigou em que medida atributos sociodemográficos e do curso permitem prever faixas de desempenho no ENADE e como cinco algoritmos de aprendizagem de máquina respondem ao desbalanceamento severo de classes. A partir das cinco edições mais recentes codificadas da base ENADE 2008--2018, com treino balanceado por subamostragem aleatória (73.142 registros por classe) e teste preservando a distribuição real (389.584 registros), a Random Forest obteve o melhor F1 macro (0,4010) e o melhor F1 ponderado (0,5611), seguida pelo KNN (F1 macro de 0,3976) e pelo MLP (F1 macro de 0,3791).
+
+Três conclusões principais destacam-se. Primeiro, a acurácia isolada é enganosa em bases desbalanceadas: a Decision Tree apresentou a maior acurácia (0,5939) e o menor F1 macro entre os cinco modelos por não prever nenhuma instância da classe \textit{Adequado}. Segundo, o balanceamento restrito ao treino eleva o \textit{recall} das classes minoritárias, mas penaliza a precisão da classe \textit{Elevado} (0,10 a 0,13), exigindo cautela em aplicações práticas de triagem. Terceiro, o poder preditivo dos atributos disponíveis é restrito, conforme evidenciado pelas baixas correlações lineares, pelo F1 limitado nas classes minoritárias e pela impureza residual das partições na árvore de decisão, nas quais o curso de Medicina emergiu como o atributo de maior sinal discriminativo.
+
+Como contribuição, o estudo oferece uma comparação sistemática de cinco famílias de classificadores com métricas desagregadas por classe sobre distribuição real de teste. Para trabalhos futuros, recomenda-se incorporar variáveis longitudinais da trajetória acadêmica, explorar validação cruzada estratificada, avaliar técnicas alternativas de tratamento de desbalanceamento (como ajuste de limiares de decisão e ponderação de custos) e investigar métodos de explicabilidade para quantificar a importância global e local dos atributos.
 
 \section{Referências}
 
