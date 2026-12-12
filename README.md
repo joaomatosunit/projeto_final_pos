@@ -68,7 +68,9 @@ O objetivo é proporcionar maior equilíbrio entre as categorias utilizadas no t
 Foram implementados e avaliados diferentes algoritmos de classificação:\
 Decision Tree (Árvore de Decisão): modelo baseado em regras e divisões sucessivas das características dos dados.\
 K-Nearest Neighbors (KNN): algoritmo que realiza classificações considerando a proximidade entre as observações.\
-Naive Bayes (GaussianNB): classificador probabilístico baseado no teorema de Bayes.
+Naive Bayes (GaussianNB): classificador probabilístico baseado no teorema de Bayes.\
+Random Forest (Floresta Aleatória): método de conjunto (ensemble) que combina múltiplas árvores de decisão para gerar classificações mais estáveis e reduzir o risco de sobreajuste.\
+Multilayer Perceptron (MLP): rede neural artificial composta por camadas de neurônios conectadas, capaz de aprender padrões e fronteiras de decisão não lineares.
 
 ### 6. Avaliação dos modelos
 A métrica utilizada para a comparação dos modelos foi a F1-Score que a média harmônica entre precisão e o recall.
